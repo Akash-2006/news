@@ -1,0 +1,33 @@
+# Stack: Ollama + news bot + RSS sync (see news service Dockerfile / docker-entrypoint.sh).
+# Default model is tiny (~0.5B). Pull once:
+#   docker compose exec ollama ollama pull qwen2.5:0.5b
+# If you still see "requires more system memory", give Docker more RAM:
+#   Docker Desktop → Settings → Resources → Memory (try 4 GiB+), then restart.
+# Bigger models: set OLLAMA_MODEL in .env and pull that tag (needs more RAM).
+
+services:
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama_data:/root/.ollama
+    ports:
+      - "11434:11434"
+
+  news:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      - ollama
+    env_file:
+      - .env
+    environment:
+      # Reach Ollama by Compose DNS name (overrides localhost in .env).
+      OLLAMA_URL: http://ollama:11434
+    volumes:
+      - ./news.json:/app/news.json
+    stdin_open: true
+    tty: true
+
+volumes:
+  ollama_data:
